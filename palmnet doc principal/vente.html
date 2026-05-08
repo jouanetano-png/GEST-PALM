@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PalmNet - Vente & SAV</title>
+    <style>
+        :root { 
+            --dark-green: #1b4332; 
+            --forest-green: #2d6a4f; 
+            --gold: #ffeb3b; 
+            --white: #ffffff;
+            --danger: #ff4d4d;
+        }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--dark-green); color: var(--white); margin: 0; padding: 15px; }
+        .card { background: rgba(255,255,255,0.08); border: 2px solid rgba(255,255,255,0.3); border-radius: 20px; padding: 20px; max-width: 500px; margin: auto; box-shadow: 0 10px 30px rgba(0,0,0,0.5); position: relative; }
+        
+        h2 { text-align: center; font-size: 24px; margin-bottom: 20px; letter-spacing: 1px; }
+        .btn-back { position: absolute; top: 20px; left: 15px; color: white; text-decoration: none; font-size: 18px; opacity: 0.7; }
+
+        input { 
+            width: 100%; padding: 15px; margin-bottom: 20px; border-radius: 12px; border: 2px solid transparent; 
+            background: var(--white); color: #000; font-size: 16px; font-weight: bold; box-sizing: border-box;
+        }
+        input:focus { border-color: var(--gold); outline: none; }
+
+        /* Grille des Forfaits */
+        .grid-forfaits { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 30px; }
+        .btn-forfait { 
+            background: var(--forest-green); border: 2px solid rgba(255,255,255,0.2); border-radius: 15px;
+            padding: 15px; text-align: center; cursor: pointer; transition: 0.2s; display: flex; flex-direction: column;
+        }
+        .btn-forfait:active { background: var(--white); color: var(--dark-green); transform: scale(0.95); }
+        .btn-forfait .duration { font-size: 14px; opacity: 0.9; }
+        .btn-forfait .price { font-size: 20px; font-weight: bold; color: var(--gold); margin-top: 5px; }
+        .btn-mois { grid-column: span 2; background: rgba(255,255,255,0.15); border-color: var(--gold); }
+
+        /* Historique & Recherche */
+        .history-section { margin-top: 20px; padding-top: 20px; border-top: 1px solid rgba(255,255,255,0.2); }
+        .search-bar { background: rgba(255,255,255,0.15) !important; color: white !important; border: 1px solid rgba(255,255,255,0.4) !important; font-size: 14px !important; margin-bottom: 10px; }
+        .history-list { max-height: 250px; overflow-y: auto; }
+        .history-item { 
+            background: rgba(255,255,255,0.1); padding: 12px; border-radius: 10px; margin-bottom: 10px;
+            display: flex; justify-content: space-between; align-items: center; border-left: 5px solid var(--gold);
+        }
+        .history-item.bad { border-left-color: var(--danger); opacity: 0.7; }
+        .btn-report { background: none; border: none; font-size: 22px; cursor: pointer; filter: grayscale(1); transition: 0.3s; }
+        .btn-report:hover { filter: grayscale(0); transform: scale(1.2); }
+
+        /* Modal */
+        .modal { display: none; position: fixed; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.9); align-items: center; justify-content: center; z-index: 100; }
+        .modal-content { background: var(--white); color: #000; padding: 25px; border-radius: 20px; width: 85%; max-width: 350px; text-align: center; }
+        .code-display { font-size: 35px; font-weight: bold; color: var(--forest-green); border: 3px dashed var(--forest-green); padding: 15px; margin: 15px 0; letter-spacing: 2px; }
+        
+        .action-buttons { display: flex; gap: 10px; margin-bottom: 20px; }
+        .btn-action { flex: 1; padding: 12px; border-radius: 10px; border: none; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 5px; }
+        .btn-copy { background: #f0f0f0; color: #333; border: 1px solid #ccc; }
+        .btn-share { background: #25D366; color: white; }
+
+        #loading { display: none; color: var(--gold); font-weight: bold; margin-bottom: 10px; text-align: center; font-size: 14px; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <a href="index.html" class="btn-back">⬅️</a>
+    <h2>🎫 VENTE COMPTOIR</h2>
+    
+    <input type="text" id="clientName" placeholder="NOM DU CLIENT..." autocomplete="off">
+    <div id="loading">⌛ Connexion au serveur PalmNet...</div>
+
+    <div class="grid-forfaits">
+        <div class="btn-forfait" onclick="processVente(100, '2 HEURES')">
+            <span class="duration">2 HEURES</span><span class="price">100 F</span>
+        </div>
+        <div class="btn-forfait" onclick="processVente(300, '1 JOUR')">
+            <span class="duration">1 JOUR</span><span class="price">300 F</span>
+        </div>
+        <div class="btn-forfait" onclick="processVente(700, '1 SEMAINE')">
+            <span class="duration">1 SEMAINE</span><span class="price">700 F</span>
+        </div>
+        <div class="btn-forfait" onclick="processVente(1300, '2 SEMAINES')">
+            <span class="duration">2 SEMAINES</span><span class="price">1300 F</span>
+        </div>
+        <div class="btn-forfait btn-mois" onclick="processVente(2000, '1 MOIS')">
+            <span class="duration">FORFAIT PRIVILÈGE</span><span class="price">1 MOIS - 2000 F</span>
+        </div>
+    </div>
+
+    <div class="history-section">
+        <input type="text" id="searchHistory" class="search-bar" placeholder="🔍 Rechercher un nom..." onkeyup="filterHistory()">
+        <div id="displayHistory" class="history-list"></div>
+    </div>
+</div>
+
+<div id="codeModal" class="modal">
+    <div class="modal-content">
+        <h3 id="resForfait" style="margin:0; color:var(--forest-green)"></h3>
+        <p style="margin:5px 0;">Client : <b id="resName"></b></p>
+        <div class="code-display" id="resCode">------</div>
+        
+        <div class="action-buttons">
+            <button class="btn-action btn-copy" onclick="copyToClipboard()">📋 Copier</button>
+            <button class="btn-action btn-share" onclick="shareTicket()">💬 Partager</button>
+        </div>
+
+        <button onclick="closeModal()" style="width:100%; padding:15px; background:var(--dark-green); color:white; border:none; border-radius:12px; font-weight:bold; cursor:pointer;">VALIDÉ & FERMER</button>
+    </div>
+</div>
+
+<script>
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx2OXYliSwe8kyN2V4E5VN59CXkw2FQnHG2wdqYtfONjFrLN8WJG3rf3fZO05Vqz0ft/exec";
+    let salesHistory = JSON.parse(localStorage.getItem('palmnet_sales')) || [];
+
+    // Réinitialisation auto à 00h05
+    function checkAndResetHistory() {
+        const lastReset = localStorage.getItem('palmnet_last_reset');
+        const today = new Date().toLocaleDateString('fr-FR');
+        const now = new Date();
+        if (lastReset !== today && (now.getHours() > 0 || now.getMinutes() >= 5)) {
+            salesHistory = [];
+            localStorage.setItem('palmnet_sales', JSON.stringify([]));
+            localStorage.setItem('palmnet_last_reset', today);
+            renderHistory([]);
+        }
+    }
+
+    function processVente(montant, forfaitNom) {
+        const name = document.getElementById('clientName').value.trim();
+        if (!name) { alert("ERREUR : Veuillez entrer le nom du client !"); return; }
+
+        document.getElementById('loading').style.display = 'block';
+
+        fetch(`${SCRIPT_URL}?action=vendre&forfait=${montant}&client=${encodeURIComponent(name)}`)
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById('loading').style.display = 'none';
+                
+                if (data.status === "success") {
+                    const newSale = {
+                        id: Date.now(),
+                        client: name,
+                        forfait: forfaitNom,
+                        code: data.code,
+                        status: 'OK',
+                        date: new Date().toLocaleTimeString('fr-FR', {hour: '2-digit', minute:'2-digit'})
+                    };
+                    salesHistory.unshift(newSale);
+                    saveAndRefresh();
+                    
+                    document.getElementById('resName').innerText = name;
+                    document.getElementById('resForfait').innerText = forfaitNom;
+                    document.getElementById('resCode').innerText = data.code;
+                    document.getElementById('codeModal').style.display = 'flex';
+                    document.getElementById('clientName').value = ""; 
+                } else if (data.status === "blocked") {
+                    alert("🚫 DOUBLON DÉTECTÉ : " + data.message);
+                } else {
+                    alert("⚠️ STOCK ÉPUISÉ POUR CE FORFAIT");
+                }
+            })
+            .catch(error => {
+                document.getElementById('loading').style.display = 'none';
+                alert("Erreur de connexion au serveur.");
+            });
+    }
+
+    function reportIssue(id, code) {
+        if(confirm("Confirmer le ticket comme DÉFAILLANT ? Cela autorisera une nouvelle vente pour ce nom.")) {
+            fetch(`${SCRIPT_URL}?action=report&code=${code}`)
+                .then(() => {
+                    salesHistory = salesHistory.map(s => s.id === id ? {...s, status: 'BAD'} : s);
+                    saveAndRefresh();
+                    alert("Signalement enregistré.");
+                });
+        }
+    }
+
+    function copyToClipboard() {
+        const code = document.getElementById('resCode').innerText;
+        navigator.clipboard.writeText(code).then(() => alert("Code copié dans le presse-papier !"));
+    }
+
+    function shareTicket() {
+        const name = document.getElementById('resName').innerText;
+        const forfait = document.getElementById('resForfait').innerText;
+        const code = document.getElementById('resCode').innerText;
+        const message = `🎫 *TICKET PALMNET WIFI*\n\n👤 *Client:* ${name}\n⏳ *Forfait:* ${forfait}\n🔑 *CODE:* ${code}\n\n_Bonne connexion avec PalmNet !_`;
+
+        if (navigator.share) {
+            navigator.share({ title: 'Ticket WiFi', text: message }).catch(console.error);
+        } else {
+            window.open("https://wa.me/?text=" + encodeURIComponent(message), '_blank');
+        }
+    }
+
+    function saveAndRefresh() {
+        localStorage.setItem('palmnet_sales', JSON.stringify(salesHistory));
+        renderHistory(salesHistory);
+    }
+
+    function renderHistory(data) {
+        const container = document.getElementById('displayHistory');
+        if (data.length === 0) {
+            container.innerHTML = '<p style="text-align:center; opacity:0.5; font-size:12px;">Aucune vente aujourd\'hui</p>';
+            return;
+        }
+        container.innerHTML = data.map(item => `
+            <div class="history-item ${item.status === 'BAD' ? 'bad' : ''}">
+                <div>
+                    <small style="display:block; font-size:10px; opacity:0.8;">${item.date}</small>
+                    <b>${item.client}</b><br>
+                    <code>${item.code}</code> | ${item.forfait}
+                </div>
+                ${item.status === 'OK' ? `<button class="btn-report" onclick="reportIssue(${item.id}, '${item.code}')" title="Signaler un problème">🚨</button>` : '<span style="font-size:10px; color:var(--danger); font-weight:bold;">SAV FAIT</span>'}
+            </div>
+        `).join('');
+    }
+
+    function filterHistory() {
+        const val = document.getElementById('searchHistory').value.toLowerCase();
+        const filtered = salesHistory.filter(s => s.client.toLowerCase().includes(val));
+        renderHistory(filtered);
+    }
+
+    function closeModal() { document.getElementById('codeModal').style.display = 'none'; }
+    
+    checkAndResetHistory();
+    renderHistory(salesHistory);
+</script>
+
+</body>
+</html>-

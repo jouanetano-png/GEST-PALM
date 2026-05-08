@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PalmNet WiFi - Hub</title>
+    <style>
+        :root { --primary-blue: #4a7c82; --white: #ffffff; --gold: #ffeb3b; --danger: #ff5252; }
+        
+        body { 
+            font-family: 'Segoe UI', sans-serif; 
+            background-color: var(--primary-blue); 
+            color: var(--white); 
+            margin: 0; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            min-height: 100vh; 
+            text-align: center;
+        }
+        
+        .hub-container { width: 90%; max-width: 400px; display: flex; flex-direction: column; align-items: center; }
+        .logo-main { font-size: 45px; font-weight: bold; margin-bottom: 10px; width: 100%; }
+        .subtitle { font-size: 14px; opacity: 0.8; margin-bottom: 40px; width: 100%; }
+
+        .btn-hub {
+            display: flex; align-items: center; justify-content: center;
+            width: 100%; padding: 20px; margin-bottom: 20px;
+            border: 3px solid white; border-radius: 15px;
+            font-size: 20px; font-weight: bold; cursor: pointer;
+            text-decoration: none; color: white; transition: 0.3s;
+            background: rgba(255,255,255,0.1);
+            box-sizing: border-box;
+        }
+
+        .btn-hub:hover { background: white; color: var(--primary-blue); transform: translateY(-3px); }
+        .btn-hub span { font-size: 30px; margin-right: 15px; }
+        .btn-gestion { border-color: var(--gold); color: var(--gold); }
+
+        /* Style Section Déconnexion */
+        #logoutSection { margin-top: 30px; width: 100%; }
+        .btn-logout { 
+            background: none; border: 1px solid rgba(255,255,255,0.4); 
+            color: white; padding: 10px 20px; border-radius: 8px; 
+            font-size: 13px; cursor: pointer; opacity: 0.7; 
+        }
+        .btn-logout:hover { opacity: 1; background: var(--danger); border-color: var(--danger); }
+
+        /* Modal Sécurité (Parfaitement centré) */
+        #modalPass {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85); align-items: center; justify-content: center; z-index: 1000;
+        }
+        .modal-content { 
+            background: var(--primary-blue); 
+            padding: 30px; 
+            border: 3px solid white; 
+            border-radius: 20px; 
+            width: 85%; 
+            max-width: 320px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            box-sizing: border-box;
+        }
+        input[type="password"] { 
+            width: 100%; padding: 15px; font-size: 28px; text-align: center; 
+            border-radius: 10px; border: none; margin: 20px 0; color: #333; 
+            font-weight: bold; letter-spacing: 5px; box-sizing: border-box;
+        }
+    </style>
+</head>
+<body>
+
+<div class="hub-container">
+    <div class="logo-main">PalmNet</div>
+    <div class="subtitle">SYSTÈME DE GESTION WIFI</div>
+
+    <div class="btn-hub" onclick="window.location.href='vente.html'">
+        <span>🎫</span> VENDRE TICKET
+    </div>
+
+    <div class="btn-hub btn-gestion" onclick="ouvrirSecurite()">
+        <span>📊</span> GESTION & FINANCES
+    </div>
+
+    <div id="logoutSection" style="display:none;">
+        <button class="btn-logout" onclick="deconnexion()">🔒 Déconnexion (Verrouiller l'accès)</button>
+    </div>
+</div>
+
+<div id="modalPass">
+    <div class="modal-content">
+        <h3 style="margin:0;">CODE REQUIS</h3>
+        <input type="password" id="inputPass" placeholder="****" inputmode="numeric">
+        <button class="btn-hub" onclick="verifierCode()" style="margin-bottom: 10px; background:white; color:var(--primary-blue);">ENTRER</button>
+        <p onclick="document.getElementById('modalPass').style.display='none'" style="cursor:pointer; font-size:12px; opacity:0.6; margin:0;">Annuler</p>
+    </div>
+</div>
+
+<script>
+    // Ton nouveau lien de script Google Apps Script
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx2OXYliSwe8kyN2V4E5VN59CXkw2FQnHG2wdqYtfONjFrLN8WJG3rf3fZO05Vqz0ft/exec";
+    
+    // Mot de passe (à modifier si nécessaire)
+    const MOT_DE_PASSE_VALIDE = "1234"; 
+
+    window.onload = function() {
+        // Vérifie si cet appareil est déjà autorisé
+        if(localStorage.getItem('palmnet_auth') === 'true') {
+            document.getElementById('logoutSection').style.display = 'block';
+        }
+    }
+
+    function ouvrirSecurite() {
+        // Si déjà connecté sur cet appareil, on passe direct
+        if(localStorage.getItem('palmnet_auth') === 'true') {
+            window.location.href = "gestion.html";
+        } else {
+            // Sinon, on demande le code secret
+            document.getElementById('modalPass').style.display = 'flex';
+            document.getElementById('inputPass').focus();
+        }
+    }
+
+    function verifierCode() {
+        const saisie = document.getElementById('inputPass').value;
+        if (saisie === MOT_DE_PASSE_VALIDE) {
+            // On mémorise l'accès uniquement sur cet appareil
+            localStorage.setItem('palmnet_auth', 'true');
+            window.location.href = "gestion.html";
+        } else {
+            alert("⚠️ Code incorrect !");
+            document.getElementById('inputPass').value = "";
+        }
+    }
+
+    function deconnexion() {
+        // Supprime l'accès mémorisé sur cet appareil
+        localStorage.removeItem('palmnet_auth');
+        alert("Accès verrouillé sur cet appareil.");
+        location.reload();
+    }
+</script>
+
+</body>
+</html>

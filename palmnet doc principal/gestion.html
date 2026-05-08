@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PalmNet - Gestion Pro</title>
+    <style>
+        :root { --primary-blue: #4a7c82; --white: #ffffff; --gold: #ffeb3b; --danger: #ff5252; }
+        body { font-family: 'Segoe UI', sans-serif; background-color: var(--primary-blue); color: var(--white); margin: 0; display: flex; flex-direction: column; align-items: center; padding-bottom: 100px; }
+        
+        /* PIN SCREEN */
+        #pinScreen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--primary-blue); z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .pin-dot-container { display: flex; gap: 15px; margin-bottom: 30px; }
+        .pin-dot { width: 18px; height: 18px; border: 2px solid white; border-radius: 50%; }
+        .pin-dot.active { background: var(--gold); border-color: var(--gold); }
+        .pin-grid { display: grid; grid-template-columns: repeat(3, 70px); gap: 15px; }
+        .pin-btn { width: 70px; height: 70px; border-radius: 50%; border: 2px solid white; background: none; color: white; font-size: 20px; font-weight: bold; cursor: pointer; }
+
+        /* MAIN INTERFACE */
+        .card { background: var(--primary-blue); width: 95%; max-width: 500px; border: 3px solid white; border-radius: 15px; overflow: hidden; margin-top: 20px; display: none; }
+        .header { display: flex; justify-content: space-between; align-items: center; padding: 15px; border-bottom: 4px solid white; }
+        .solde-badge { background: white; color: var(--primary-blue); padding: 5px 12px; border-radius: 50px; font-weight: bold; }
+        
+        .stats-table { width: 100%; border-collapse: collapse; }
+        .stats-table td { padding: 12px; text-align: center; border: 1px solid rgba(255,255,255,0.2); font-weight: bold; font-size: 13px; }
+        .valeur-stat { display: block; font-size: 16px; color: var(--gold); margin-top: 5px; }
+
+        .analysis-bar { display: flex; background: rgba(0,0,0,0.1); border-bottom: 2px solid white; }
+        .analysis-item { flex: 1; padding: 10px; text-align: center; font-size: 11px; }
+
+        .stock-warning { background: #fff3cd; color: #856404; padding: 8px; border-radius: 5px; margin: 10px; font-size: 11px; font-weight: bold; border-left: 5px solid #ffc107; }
+        .title-banner { background: rgba(0,0,0,0.2); padding: 8px; font-weight: bold; text-align: center; font-size: 12px; }
+        
+        .input-group { padding: 15px; }
+        input, select, textarea { width: 100%; padding: 10px; border-radius: 8px; border: none; margin-bottom: 10px; box-sizing: border-box; font-weight: bold; text-align: center; }
+        .btn-valider { width: 100%; padding: 15px; background: white; color: var(--primary-blue); border: none; border-radius: 10px; font-weight: bold; font-size: 16px; }
+
+        .sav-item { background: rgba(255, 82, 82, 0.15); border: 1px solid var(--danger); border-radius: 8px; padding: 10px; margin: 10px; font-size: 12px; }
+        .bottom-nav { position: fixed; bottom: 0; width: 100%; max-width: 500px; background: var(--primary-blue); border-top: 4px solid white; display: flex; justify-content: space-around; padding: 10px 0; display: none; }
+        .nav-item { color: white; opacity: 0.5; font-size: 10px; text-align: center; cursor: pointer; }
+        .nav-item.active { opacity: 1; color: var(--gold); }
+        .view { display: none; }
+        .view.active { display: block; }
+    </style>
+</head>
+<body>
+
+    <div id="pinScreen">
+        <div style="font-weight: bold; margin-bottom: 20px;">ACCÈS GESTION</div>
+        <div class="pin-dot-container" id="dots"><div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div></div>
+        <div class="pin-grid">
+            <button class="pin-btn" onclick="addPin('1')">1</button><button class="pin-btn" onclick="addPin('2')">2</button><button class="pin-btn" onclick="addPin('3')">3</button>
+            <button class="pin-btn" onclick="addPin('4')">4</button><button class="pin-btn" onclick="addPin('5')">5</button><button class="pin-btn" onclick="addPin('6')">6</button>
+            <button class="pin-btn" onclick="addPin('7')">7</button><button class="pin-btn" onclick="addPin('8')">8</button><button class="pin-btn" onclick="addPin('9')">9</button>
+            <button class="pin-btn" style="color:var(--danger); border:none;" onclick="inputPin=''">C</button>
+            <button class="pin-btn" onclick="addPin('0')">0</button>
+            <button class="pin-btn" style="color:var(--gold); border:none;" onclick="verifyPin()">OK</button>
+        </div>
+    </div>
+
+    <div class="card" id="mainCard">
+        <div class="header">
+            <div style="font-weight:bold">PALMNET</div>
+            <div style="text-align:right"><div class="solde-badge" id="soldeTotal">0 F</div><small style="font-size:8px; display:block">CAISSE RÉELLE</small></div>
+        </div>
+        <table class="stats-table">
+            <tr>
+                <td>VENTES JOUR <span class="valeur-stat" id="soldeJour">0 F</span></td>
+                <td>SORTIES <span class="valeur-stat" id="statSorties" style="color:var(--danger)">0 F</span></td>
+            </tr>
+        </table>
+        <div class="analysis-bar">
+            <div class="analysis-item">VS HIER: <span id="diffHier">--</span></div>
+            <div class="analysis-item">TOP FORFAIT: <span id="txtTop" style="color:var(--gold)">--</span></div>
+        </div>
+
+        <div id="view-home" class="view active">
+            <div id="alertStock"></div>
+            <div class="title-banner">INCIDENTS SAV</div>
+            <div id="listeSAV" style="min-height: 50px;"></div>
+        </div>
+
+        <div id="view-money" class="view">
+            <div class="title-banner">DÉCAISSEMENT</div>
+            <div class="input-group">
+                <select id="typeS"><option value="DEPENSE">DÉPENSE</option><option value="VERSEMENT">VERSEMENT PATRON</option></select>
+                <input type="number" id="montantS" placeholder="Montant">
+                <input type="text" id="motifS" placeholder="Motif">
+                <button class="btn-valider" onclick="sendAction('sortie')">ENREGISTRER</button>
+            </div>
+        </div>
+
+        <div id="view-tickets" class="view">
+            <div class="title-banner">CHARGER STOCK</div>
+            <div class="input-group">
+                <select id="forfaitS"><option value="100">100 F</option><option value="300">300 F</option><option value="700">700 F</option><option value="1300">1300 F</option><option value="2000">2000 F</option></select>
+                <textarea id="codesS" rows="5" placeholder="Un code par ligne"></textarea>
+                <button class="btn-valider" onclick="sendAction('stock')">AJOUTER</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="bottom-nav" id="nav">
+        <div class="nav-item active" onclick="changeV('home',this)">🏠<br>ACCUEIL</div>
+        <div class="nav-item" onclick="changeV('money',this)">💸<br>DÉCAISSÉ</div>
+        <div class="nav-item" onclick="changeV('tickets',this)">🎫<br>STOCKS</div>
+    </div>
+
+    <script>
+        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx2OXYliSwe8kyN2V4E5VN59CXkw2FQnHG2wdqYtfONjFrLN8WJG3rf3fZO05Vqz0ft/exec";
+        let inputPin = "";
+
+        function addPin(n) { if(inputPin.length < 4) inputPin += n; updateDots(); }
+        function updateDots() { const d = document.querySelectorAll('.pin-dot'); d.forEach((dot,i) => dot.style.background = i < inputPin.length ? 'var(--gold)' : 'none'); }
+        function verifyPin() {
+            if(inputPin === "1234") { // <--- CODE PIN ICI
+                document.getElementById('pinScreen').style.display='none';
+                document.getElementById('mainCard').style.display='block';
+                document.getElementById('nav').style.display='flex';
+                update();
+            } else { alert("Faux !"); inputPin=""; updateDots(); }
+        }
+
+        function changeV(id, el) {
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            document.getElementById('view-'+id).classList.add('active');
+            el.classList.add('active');
+        }
+
+        async function update() {
+            try {
+                const r = await fetch(SCRIPT_URL+"?action=getBilan");
+                const d = await r.json();
+                document.getElementById('soldeJour').innerText = d.soldeJour.toLocaleString()+" F";
+                document.getElementById('soldeTotal').innerText = d.soldeTotal.toLocaleString()+" F";
+                document.getElementById('statSorties').innerText = d.totalSorties.toLocaleString()+" F";
+                document.getElementById('txtTop').innerText = d.topForfait + (d.topForfait !== "Aucun" ? " F" : "");
+                
+                const diff = d.soldeJour - d.ventesHier;
+                const dfEl = document.getElementById('diffHier');
+                dfEl.innerText = (diff >= 0 ? "+" : "") + diff.toLocaleString() + " F";
+                dfEl.style.color = diff >= 0 ? "#4caf50" : "var(--danger)";
+
+                const al = document.getElementById('alertStock'); al.innerHTML = "";
+                for(let f in d.stocks) if(d.stocks[f] < 10) al.innerHTML += `<div class="stock-warning">⚠️ ${f}F : Reste ${d.stocks[f]}</div>`;
+
+                document.getElementById('listeSAV').innerHTML = d.ticketsSAV.length ? d.ticketsSAV.map(t => `<div class="sav-item"><b>${t.client}</b> - ${t.forfait}F<br>Code: ${t.code}</div>`).join('') : '<p style="text-align:center; opacity:0.5; font-size:10px;">Rien à signaler</p>';
+            } catch(e) {}
+        }
+
+        async function sendAction(type) {
+            let url = SCRIPT_URL + "?action=";
+            if(type === 'stock') {
+                const c = document.getElementById('codesS').value; if(!c) return;
+                url += `addStock&forfait=${document.getElementById('forfaitS').value}&codes=${encodeURIComponent(c)}`;
+            } else {
+                const m = document.getElementById('montantS').value; const mo = document.getElementById('motifS').value; if(!m || !mo) return;
+                url += `sortie&type=${document.getElementById('typeS').value}&montant=${m}&motif=${encodeURIComponent(mo)}`;
+            }
+            await fetch(url); alert("Ok !"); update();
+        }
+    </script>
+</body>
+</html>
